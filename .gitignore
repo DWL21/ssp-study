@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.wrangler/
+.DS_Store
+.claude/settings.local.json
+.dev.vars
+.sync-key
+__pycache__/
+.codex-proxy-secret
+# 강의 PDF 원본 (저작물)
+ref/
+.runner-secret
+# 강의·문제 콘텐츠는 git 이 아니라 Cloudflare R2 (scripts/content.mjs)
+content/
+.content-src.tar.gz

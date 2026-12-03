@@ -1,0 +1,57 @@
+{
+  "id": "ssp",
+  "title": "시스템프로그래밍 기말 대비",
+  "brand": [
+    "시스템프로그래밍",
+    "기말"
+  ],
+  "eyebrow": "Systems Programming · 숭실대 소프트웨어학부",
+  "hero": [
+    "차근차근, 한 강씩.",
+    "기말까지 한 걸음씩."
+  ],
+  "heroSub": "강의 → 핵심 노트 → 객관식·서술형 스테이지. 서술형은 GPT 가 채점하고, 막히면 꼬리 질문으로 물어보세요.",
+  "subject": "숭실대 소프트웨어학부 '시스템프로그래밍'(C·POSIX, 메모리 표현, 프로세스, 링킹·ELF, I/O, pipe, 셸, 가상 메모리, 스택 프레임, 시그널, 동시성, 스레드) 기말고사",
+  "termsHint": "시스템 콜·함수·용어 이름은 영어 그대로 쓴다(fork, dup2, page fault …).",
+  "parts": {
+    "start": "0부 · 오리엔테이션",
+    "first": "1부 · 프로그램이 프로세스가 되기까지",
+    "second": "2부 · 셸·메모리·시그널·동시성"
+  },
+  "passScore": 7,
+  "examPresets": [
+    {
+      "mc": 10,
+      "w": 1,
+      "mins": 25,
+      "label": "가볍게",
+      "desc": "객관식 10 + 주관식 1 · 25분"
+    },
+    {
+      "mc": 20,
+      "w": 2,
+      "mins": 50,
+      "label": "실전",
+      "desc": "객관식 20 + 주관식 2 · 50분 (기말과 같은 구성)"
+    },
+    {
+      "mc": 30,
+      "w": 2,
+      "mins": 70,
+      "label": "확장",
+      "desc": "객관식 30 + 주관식 2 · 70분 (객관식이 더 나올 때 대비)"
+    }
+  ],
+  "domain": "ssp.simplyimg.com",
+  "zone": "simplyimg.com",
+  "pagesProject": "ssp-study",
+  "workerName": "ssp-study-api",
+  "workersSubdomain": "nggus5",
+  "d1": {
+    "name": "comhwal-cbt",
+    "id": "5710ed35-5373-475d-94cb-c47e7ec854d6"
+  },
+  "codexProxyUrl": "https://ocp-codex.simplyimg.com/ask",
+  "runnerUrl": "https://ssp-runner.simplyimg.com/run",
+  "contentBucket": "simplystudy-content"
+}
