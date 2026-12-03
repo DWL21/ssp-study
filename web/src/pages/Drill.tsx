@@ -4,6 +4,7 @@ import { ArrowRight, Calculator, Check, Crosshair, Flame, HelpCircle, SkipForwar
 import { Inline, Md } from "../md";
 import { GEN_TOPICS } from "../drill/gens";
 import { useProgress } from "../progress";
+import { LAST_STAGE } from "../drill/srs";
 import FollowUp from "../components/FollowUp";
 import {
   correctPick, migrateQueue, reviewItem, reviewStats, skip, unskip, itemFromKey, counter, isCorrect, isWeak, masteryOf, nextItem, record, TOPIC_BY_ID, TOPICS,
@@ -135,7 +136,11 @@ export default function Drill() {
   const skippedN = hist.filter((d) => d.skipped).length;
   const answered = hist.length - skippedN;
   if (phase === "done") {
-    const wrong = hist.filter((d, i) => !d.ok && !d.skipped && hist.findIndex((e) => !e.ok && !e.skipped && e.it.key === d.it.key) === i);
+    // 틀린 뒤 같은 회차 안에서 다시 맞힌 문제는 "틀린 문제"가 아니라 "다시 맞힘"으로
+    const lastOk = (key: string) => { const xs = hist.filter((e) => !e.skipped && e.it.key === key); return xs[xs.length - 1]?.ok; };
+    const missed = hist.filter((d, i) => !d.ok && !d.skipped && hist.findIndex((e) => !e.ok && !e.skipped && e.it.key === d.it.key) === i);
+    const wrong = missed.filter((d) => !lastOk(d.it.key));
+    const fixed = missed.filter((d) => lastOk(d.it.key));
     const byTopic = new Map<string, { n: number; ok: number }>();
     for (const d of hist.filter((x) => !x.skipped)) { const t = byTopic.get(d.it.topic) || { n: 0, ok: 0 }; t.n++; if (d.ok) t.ok++; byTopic.set(d.it.topic, t); }
     return (
@@ -156,6 +161,12 @@ export default function Drill() {
             <button className="btn lg" onClick={() => start(cfg)}><Shuffle size={18} /> 같은 설정으로 한 번 더</button>
             <button className="btn ghost lg" onClick={() => setPhase("setup")}>약점 리포트로</button>
           </div>
+          {fixed.length > 0 && (
+            <div className="drill-fixed">
+              <h3><Check size={16} /> 복습에서 다시 맞힘 {fixed.length}</h3>
+              {fixed.map((d, i) => <p key={i} className="small"><Inline text={d.it.q.replace(/\n/g, " ").slice(0, 90)} /></p>)}
+            </div>
+          )}
           {wrong.length > 0 && (
             <div className="drill-wrong">
               <h3>틀린 문제</h3>
@@ -236,6 +247,11 @@ export default function Drill() {
                 {cur.key.startsWith("gen:") && " 숫자만 바꾼 유사 문제도 섞여 나옵니다."}
               </p>
             )}
+            {ok && (cur.review || cur.variant) && (() => {
+              const c = s.drillq[cur.key];
+              const n = s.drill._count?.n || 0;
+              return <p className="drill-pass"><Check size={15} /> {cur.variant ? "유사 문제도 맞혔어요 — 오답 노트에서 뺐어요." : c ? `복습 통과 (${c.stage}/${LAST_STAGE + 1}) — 다음 복습은 ${Math.max(1, c.due - n)}문제 뒤` : "복습 4번 연속 정답 — 오답 노트 졸업!"}</p>;
+            })()}
             {ok && tstat && isWeak(tstat) && <p className="drill-reinforce muted"><Flame size={14} /> 아직 약점 주제예요(숙련도 {Math.round(tstat.m * 100)}%). 이 주제가 더 자주 나옵니다.</p>}
             {cur.qid && <Link className="lec-link" to={`/q/${cur.qid}`}>이 문제 자세히 보기 →</Link>}
             <FollowUp refKey={cur.qid ? `q:${cur.qid}` : `drill:${cur.key}`} title={`N제 · ${topic?.name || ""} · ${cur.q.replace(/[*`]/g, "").slice(0, 60)}`} context={drillContext(cur, pick, topic?.name)} />
