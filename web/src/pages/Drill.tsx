@@ -52,6 +52,8 @@ export default function Drill() {
   const [pick, setPick] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [retry, setRetry] = useState<Item[]>([]);
+  /** 방금 넘어간 문제: 다음 문제 화면에서 "넘어가기 해제"로 되돌릴 수 있게 */
+  const [lastSkip, setLastSkip] = useState<{ key: string; q: string; undone?: boolean } | null>(null);
   const [total, setTotal] = useState(20);
 
   useEffect(() => { migrateQueue(); }, []);
@@ -82,6 +84,7 @@ export default function Drill() {
   const submit = useCallback((p: string) => {
     if (!cur || revealed || !p) return;
     const ok = record(cur, p);
+    setLastSkip(null);
     setPick(p); setRevealed(true);
     setHist((h) => [...h, { it: cur, pick: p, ok }]);
   }, [cur, revealed]);
@@ -90,6 +93,7 @@ export default function Drill() {
   const dontKnow = useCallback(() => {
     if (!cur || revealed) return;
     record(cur, "");
+    setLastSkip(null);
     setPick(""); setRevealed(true);
     setHist((h) => [...h, { it: cur, pick: "", ok: false }]);
   }, [cur, revealed]);
@@ -100,6 +104,7 @@ export default function Drill() {
   const skipQ = useCallback(() => {
     if (!cur || revealed) return;
     skip(cur);
+    setLastSkip({ key: cur.key, q: cur.q });
     const h = [...hist, { it: cur, pick: "", ok: false, skipped: true }];
     setHist(h);
     advance(h, retry, total, cfg);
@@ -192,6 +197,13 @@ export default function Drill() {
   const tstat = s.drill[cur.topic];
   return (
     <div className="drill">
+      {lastSkip && !revealed && (
+        <div className="drill-skipbar">
+          <SkipForward size={14} />
+          <span className="small">{lastSkip.undone ? "넘어가기를 해제했어요 — 이 문제는 다시 나올 수 있어요." : <>넘어갔어요 · 다시 나오지 않아요 <span className="muted">— <Inline text={lastSkip.q.replace(/\n/g, " ").slice(0, 40)} />…</span></>}</span>
+          {!lastSkip.undone && <button className="btn ghost" onClick={() => { unskip(lastSkip.key); setLastSkip({ ...lastSkip, undone: true }); }}><Undo2 size={14} /> 넘어가기 해제</button>}
+        </div>
+      )}
       <div className="drill-top">
         <button className="btn ghost" onClick={() => setPhase(hist.length ? "done" : "setup")}>그만하기</button>
         <span className="num">{hist.length + (revealed ? 0 : 1)}{total ? ` / ${total}` : ""}</span>
@@ -243,8 +255,7 @@ export default function Drill() {
             <div className="lec-row key"><Lightbulb size={17} /><div><h4>핵심</h4><p><Inline text={cur.p} /></p></div></div>
             {!ok && (
               <p className="drill-reinforce">
-                <Repeat size={14} /> 오답 노트에 넣었어요 — <b>몇 문제 뒤</b> 다시 나오고, 맞힐 때마다 간격이 넓어집니다(약 4 → 12 → 36 → 108문제, 매번 조금씩 다름). 4번 연달아 맞히면 졸업.
-                {cur.key.startsWith("gen:") && " 숫자만 바꾼 유사 문제도 섞여 나옵니다."}
+                <Repeat size={14} /> 오답 노트에 넣었어요.
               </p>
             )}
             {ok && (cur.review || cur.variant) && (() => {

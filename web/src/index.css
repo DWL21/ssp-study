@@ -815,3 +815,6 @@ input.w-input { font-family: var(--mono); height: 46px; padding: 0 14px; }
 .drill-fixed { background: var(--correct-soft); border: 1px solid color-mix(in srgb, var(--correct) 40%, var(--line)); border-radius: 12px; padding: 10px 14px; }
 .drill-fixed h3 { display: flex; gap: 6px; align-items: center; margin: 0 0 4px; font-size: 15px; color: var(--correct); }
 .drill-fixed p { margin: 4px 0; }
+.drill-skipbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--sunken); border: 1px solid var(--line); }
+.drill-skipbar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drill-skipbar .btn { height: 30px; padding: 0 10px; font-size: 13px; }
