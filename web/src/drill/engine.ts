@@ -197,7 +197,8 @@ export function nextItem(cfg: Cfg, recent: string[], reviewStreak = 0): Item | n
 
 /* ───────── 채점 기록 ───────── */
 
-export const correctPick = (it: Item) => it.opts.filter((o) => o.ok).map((o) => o.l).join("");
+/** 정답 문자들(정렬). 복습 때 보기 순서를 섞어도 원래 문자 기준으로 비교한다 */
+export const correctPick = (it: Item) => it.opts.filter((o) => o.ok).map((o) => o.l).sort().join("");
 export const isCorrect = (it: Item, pick: string) => [...pick].sort().join("") === correctPick(it);
 
 /**
