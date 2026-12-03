@@ -18,7 +18,7 @@
 | 오답 노트 | 틀린 문제 모음, 두 번 연속 맞히면 졸업 |
 | 모의고사 | 실제 시험 구성(객관식 n + 주관식 m), 시간 제한, 제출 후 일괄 채점 |
 | 객관식 N제 | 즉시 채점, 약점·빈출 주제 가중 출제, 같은 유형 연속 출제 방지, 계산 문제는 숫자를 바꿔 무한 출제, "모르겠음", 꼬리 질문 |
-| Anki 식 복습 | 틀리면 10분 뒤 → 맞히면 어려움/보통/쉬움에 따라 1일 → 며칠 → 몇 주 (SM-2) |
+| 오답 복습 간격 | 틀리면 바로가 아니라 몇 문제 뒤, 맞힐 때마다 간격이 로그 스케일로 넓어짐(약 4 → 12 → 36 → 108문제, 로그정규로 매번 조금씩 다름), 4번 연달아 맞히면 졸업. 날짜가 아니라 푼 문제 수 기준 |
 | 실습 모드 | VS Code 같은 화면(Monaco)에서 C·셸 코드를 짜고 서버의 일회용 Docker 에서 실행·채점, 모범 풀이 파일 |
 | 따라하기 | 강의 핵심 코드를 단계별 설명과 함께 한 글자씩: 따라 쓰기 → 빈칸 → 외워 쓰기, 다 치면 실제 실행 |
 | 실습 드릴 | 제출하면 바로 다음 문제, 실행·Codex 채점은 백그라운드. 모르는 개념을 겨냥한 문제가 재생목록에 들어가고, 재생목록은 직접 편집 |
@@ -29,7 +29,7 @@
 | --- | --- |
 | `web/` | Vite + React 19 + TypeScript → Cloudflare Pages `ssp-study` |
 | `web/src/content.ts` | 콘텐츠 로더: 입장 뒤 `/api/content` 에서 받아 실행, 오프라인이면 마지막 사본 |
-| `web/src/drill/` | N제 엔진(`engine.ts`), SM-2 스케줄러(`srs.ts`), 계산 생성기 틀(`genkit.ts`), 실습 드릴(`labdrill.ts`), 개념 태그(`concepts.ts`) |
+| `web/src/drill/` | N제 엔진(`engine.ts`), 복습 간격(`srs.ts`), 계산 생성기 틀(`genkit.ts`), 실습 드릴(`labdrill.ts`), 개념 태그(`concepts.ts`) |
 | `web/src/data/` | 콘텐츠 형식(`types.ts`, `labTypes.ts`, `followTypes.ts`)과 콘텐츠에서 파생한 목록 |
 | `worker/` | Hono Worker `ssp-study-api` (`ssp.simplyimg.com/api/*`): 동기화, 콘텐츠, 꼬리 질문, 채점, 실행기 프록시, 실습 드릴 |
 | `runner/` | 실습 코드 실행기: Node 서버 + 일회용 Docker(gcc·bash, 네트워크 없음) + 설치 스크립트 |
