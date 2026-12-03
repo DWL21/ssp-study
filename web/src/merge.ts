@@ -40,6 +40,8 @@ export type State = {
   labs: Record<string, LabRec>;
   drill: Record<string, DrillTopic>;
   drillq: Record<string, DrillItem>;
+  /** N제에서 넘어간 문제: 다시 내지 않는다(되돌릴 수 있음) */
+  dskip: Record<string, { topic: string; at: number }>;
   follow: Record<string, FollowRec>;
   lq: Record<string, LQItem>;
   lh: Record<string, LHItem>;
@@ -50,7 +52,7 @@ export type State = {
 };
 
 export const blank = (): State => ({
-  v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, ko: false, exams: [], labs: {}, drill: {}, drillq: {}, follow: {}, lq: {}, lh: {}, lm: {}, updatedAt: 0, stamps: {}, resetAt: 0,
+  v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, ko: false, exams: [], labs: {}, drill: {}, drillq: {}, dskip: {}, follow: {}, lq: {}, lh: {}, lm: {}, updatedAt: 0, stamps: {}, resetAt: 0,
 });
 
 export function normalize(s: unknown): State {
@@ -61,7 +63,7 @@ export function normalize(s: unknown): State {
   return n;
 }
 
-const MAPS = ["lessons", "stages", "answers", "wrong", "days", "labs", "drill", "drillq", "follow", "lq", "lh", "lm"] as const;
+const MAPS = ["lessons", "stages", "answers", "wrong", "days", "labs", "drill", "drillq", "dskip", "follow", "lq", "lh", "lm"] as const;
 
 /** 기록 경로 → 값(JSON 문자열). 비교와 합치기의 단위. */
 export function records(s: State): Map<string, string> {

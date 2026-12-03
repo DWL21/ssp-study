@@ -807,3 +807,7 @@ input.w-input { font-family: var(--mono); height: 46px; padding: 0 14px; }
 .drill-grades .btn { flex-direction: column; height: auto; padding: 10px 8px; gap: 2px; }
 .drill-grades .dg-gap { opacity: 0.8; font-weight: 500; }
 .boot { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 18vh; text-align: center; }
+.drill-skipped { margin-top: 8px; }
+.drill-skipped summary { cursor: pointer; display: flex; gap: 6px; align-items: center; }
+.drill-skipped ul { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.drill-skipped li { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }

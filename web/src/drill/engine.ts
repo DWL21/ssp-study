@@ -166,7 +166,7 @@ export function nextItem(cfg: Cfg, recent: string[], reviewStreak = 0): Item | n
   const pool = cfg.mode === "review"
     ? Object.entries(s.drillq).map(([k, v]) => [k, { ...v, ...asCard(v, n) }] as const).sort((a, b) => a[1].due - b[1].due)
     : dueReviews(s);
-  const due = pool.filter(([k, v]) => (cfg.mode === "review" || ids.has(v.topic)) && !recent.slice(-3).includes(k));
+  const due = pool.filter(([k, v]) => (cfg.mode === "review" || ids.has(v.topic)) && !recent.slice(-3).includes(k) && !s.dskip[k]);
   // 직전과 다른 주제의 복습 우선, 복습 모드에서 그런 게 없으면 같은 주제라도
   // 복습만 연달아 나오지 않게: 복습 모드가 아니면 복습 2문제 뒤엔 새 문제 하나
   const pickReview = cfg.mode !== "review" && reviewStreak >= 2 ? undefined : due.find(([, v]) => !last2.has(v.topic)) ?? (cfg.mode === "review" ? due[0] : undefined);
@@ -186,8 +186,10 @@ export function nextItem(cfg: Cfg, recent: string[], reviewStreak = 0): Item | n
 
   if (topic.calc) return genItem(topic.id, newSeed());
   // 개념 문제: 최근에 안 낸 것 중, 아직 못 맞힌 문제를 우선
-  const mcs = MC_BY_UNIT[topic.unit].filter((m) => !recent.includes(`q:${m.id}`));
-  const list = mcs.length ? mcs : MC_BY_UNIT[topic.unit];
+  const open = MC_BY_UNIT[topic.unit].filter((m) => !s.dskip[`q:${m.id}`]);
+  if (!open.length) return nextItem({ mode: "pick", topics: allowed.filter((t) => t.id !== topic.id).map((t) => t.id) }, recent, reviewStreak);
+  const mcs = open.filter((m) => !recent.includes(`q:${m.id}`));
+  const list = mcs.length ? mcs : open;
   const fresh = list.filter((m) => !s.answers[m.id]?.ok);
   const from = fresh.length && Math.random() < 0.7 ? fresh : list;
   return mcItem(from[Math.floor(Math.random() * from.length)]);
@@ -235,6 +237,18 @@ export function record(it: Item, pick: string) {
     }
   });
   return ok;
+}
+
+/** 넘어가기: 오답으로 치지 않고, 다시 내지 않는다(복습 카드도 뺀다). 기록은 남는다. */
+export function skip(it: Item) {
+  update((s) => {
+    s.dskip[it.key] = { topic: it.topic, at: Date.now() };
+    delete s.drillq[it.key];
+  });
+}
+/** 넘어간 문제를 다시 낼 수 있게(전부 또는 하나) */
+export function unskip(key?: string) {
+  update((s) => { for (const k of key ? [key] : Object.keys(s.dskip)) delete s.dskip[k]; });
 }
 
 /** 오답 노트를 비운다 */

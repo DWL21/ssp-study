@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calculator, Check, Crosshair, Flame, HelpCircle, Layers, Lightbulb, Repeat, RotateCcw, Shuffle, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, Calculator, Check, Crosshair, Flame, HelpCircle, SkipForward, Undo2, Layers, Lightbulb, Repeat, RotateCcw, Shuffle, Sparkles, Target, X } from "lucide-react";
 import { Inline, Md } from "../md";
 import { GEN_TOPICS } from "../drill/gens";
 import { useProgress } from "../progress";
 import FollowUp from "../components/FollowUp";
 import {
-  correctPick, migrateQueue, reviewItem, reviewStats, counter, isCorrect, isWeak, masteryOf, nextItem, record, TOPIC_BY_ID, TOPICS,
+  correctPick, migrateQueue, reviewItem, reviewStats, skip, unskip, itemFromKey, counter, isCorrect, isWeak, masteryOf, nextItem, record, TOPIC_BY_ID, TOPICS,
   type Cfg, type Item, type Mode,
 } from "../drill/engine";
 
 
-type Done = { it: Item; pick: string; ok: boolean };
+type Done = { it: Item; pick: string; ok: boolean; skipped?: boolean };
 
 /** 화면에 보이는 보기 이름(보기 순서가 섞여도 위에서부터 A, B, C …) */
 const POS = "ABCDE";
@@ -95,6 +95,15 @@ export default function Drill() {
 
   const next = useCallback(() => advance(hist, retry, total, cfg), [advance, hist, retry, total, cfg]);
 
+  /** 넘어가기: 채점·오답 없이 바로 다음 문제로, 이 문제는 다시 나오지 않는다(기록은 남음) */
+  const skipQ = useCallback(() => {
+    if (!cur || revealed) return;
+    skip(cur);
+    const h = [...hist, { it: cur, pick: "", ok: false, skipped: true }];
+    setHist(h);
+    advance(h, retry, total, cfg);
+  }, [cur, revealed, hist, retry, total, cfg, advance]);
+
   const toggle = useCallback((l: string) => {
     if (!cur || revealed) return;
     if (cur.k === 1 && !cur.all) return submit(l); // 하나 고르는 문제는 누르는 순간 채점
@@ -109,6 +118,7 @@ export default function Drill() {
       const idx = "12345".indexOf(k) >= 0 ? "12345".indexOf(k) : "ABCDE".indexOf(k);
       if (!revealed && cur && idx >= 0 && idx < cur.opts.length) { e.preventDefault(); toggle(cur.opts[idx].l); }
       else if (!revealed && (e.key === "0" || e.key === "?")) { e.preventDefault(); dontKnow(); }
+      else if (!revealed && (e.key === "s" || e.key === "S" || e.key === "-")) { e.preventDefault(); skipQ(); }
       else if (e.key === "Enter" || e.key === "ArrowRight") {
         e.preventDefault();
         if (revealed) next();
@@ -117,20 +127,22 @@ export default function Drill() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, revealed, cur, pick, toggle, next, submit, dontKnow]);
+  }, [phase, revealed, cur, pick, toggle, next, submit, dontKnow, skipQ]);
 
   if (phase === "setup") return <Setup s={s} cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} queueN={queueN} dueN={dueN} onStart={start} />;
 
   const right = hist.filter((d) => d.ok).length;
+  const skippedN = hist.filter((d) => d.skipped).length;
+  const answered = hist.length - skippedN;
   if (phase === "done") {
-    const wrong = hist.filter((d, i) => !d.ok && hist.findIndex((e) => !e.ok && e.it.key === d.it.key) === i);
+    const wrong = hist.filter((d, i) => !d.ok && !d.skipped && hist.findIndex((e) => !e.ok && !e.skipped && e.it.key === d.it.key) === i);
     const byTopic = new Map<string, { n: number; ok: number }>();
-    for (const d of hist) { const t = byTopic.get(d.it.topic) || { n: 0, ok: 0 }; t.n++; if (d.ok) t.ok++; byTopic.set(d.it.topic, t); }
+    for (const d of hist.filter((x) => !x.skipped)) { const t = byTopic.get(d.it.topic) || { n: 0, ok: 0 }; t.n++; if (d.ok) t.ok++; byTopic.set(d.it.topic, t); }
     return (
       <div className="drill">
         <div className="drill-done">
-          <h2>{hist.length ? `${hist.length}문제 중 ${right}개 정답` : cfg.mode === "review" ? "오답 노트가 비었어요" : "낼 문제가 없어요"}</h2>
-          {hist.length > 0 && <p className="muted">정답률 <b className="num">{Math.round((right / hist.length) * 100)}%</b> · 틀린 문제는 자동 오답 노트에 들어가 몇 문제 뒤 → 십여 문제 뒤 → 수십 문제 뒤로 간격을 넓히며 다시 나옵니다.{rv.next ? ` 다음 복습: ${rv.next}문제 뒤.` : ""}</p>}
+          <h2>{hist.length ? `${answered}문제 중 ${right}개 정답${skippedN ? ` · 넘어감 ${skippedN}` : ""}` : cfg.mode === "review" ? "오답 노트가 비었어요" : "낼 문제가 없어요"}</h2>
+          {answered > 0 && <p className="muted">정답률 <b className="num">{Math.round((right / answered) * 100)}%</b> · 틀린 문제는 자동 오답 노트에 들어가 몇 문제 뒤 → 십여 문제 뒤 → 수십 문제 뒤로 간격을 넓히며 다시 나옵니다.{rv.next ? ` 다음 복습: ${rv.next}문제 뒤.` : ""}</p>}
           <div className="drill-topics">
             {[...byTopic].sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([id, t]) => (
               <div key={id} className="dt-row">
@@ -172,7 +184,7 @@ export default function Drill() {
       <div className="drill-top">
         <button className="btn ghost" onClick={() => setPhase(hist.length ? "done" : "setup")}>그만하기</button>
         <span className="num">{hist.length + (revealed ? 0 : 1)}{total ? ` / ${total}` : ""}</span>
-        <span className="drill-score num"><Check size={15} /> {right} <X size={15} /> {hist.length - right}</span>
+        <span className="drill-score num"><Check size={15} /> {right} <X size={15} /> {answered - right}{skippedN > 0 && <> <SkipForward size={14} /> {skippedN}</>}</span>
       </div>
       {total > 0 && <div className="bar sm"><span style={{ width: `${(hist.length / total) * 100}%` }} /></div>}
 
@@ -211,6 +223,7 @@ export default function Drill() {
           <div className="drill-confirm">
             {(cur.k > 1 || cur.all) && <button className="btn primary" disabled={!pick} onClick={() => submit(pick)}>확인 <kbd>Enter</kbd></button>}
             <button className="btn ghost drill-dk" onClick={dontKnow}><HelpCircle size={16} /> 모르겠음 <kbd>0</kbd></button>
+            <button className="btn ghost drill-dk" onClick={skipQ} title="채점하지 않고 넘어갑니다. 이 문제는 다시 나오지 않아요(설정 화면에서 되돌릴 수 있음)"><SkipForward size={16} /> 넘어가기 <kbd>S</kbd></button>
           </div>
         )}
         {revealed && (
@@ -230,7 +243,7 @@ export default function Drill() {
         )}
       </article>
       {revealed && <button className="btn primary lg wide drill-next" onClick={next} autoFocus>다음 <ArrowRight size={18} /> <kbd>Enter</kbd></button>}
-      <p className="muted small drill-keys">키보드: 1~{cur.opts.length} 고르기 · 0 모르겠음 · Enter 확인/다음</p>
+      <p className="muted small drill-keys">키보드: 1~{cur.opts.length} 고르기 · 0 모르겠음 · S 넘어가기 · Enter 확인/다음</p>
     </div>
   );
 }
@@ -299,6 +312,7 @@ function Setup({ s, cfg, setCfg, count, setCount, queueN, dueN, onStart }: Setup
       </section>
 
       <section>
+        <SkippedList s={s} />
         <h3 className="drill-h">약점 리포트 <span className="muted small">주제를 누르면 그 주제만 골라 풀 수 있어요</span></h3>
         {ranked.seen.length === 0 && <p className="muted small">아직 푼 문제가 없어요. "추천"으로 20문제 풀면 주제별 숙련도가 채워집니다.</p>}
         <div className="dreport">
@@ -324,5 +338,28 @@ function Setup({ s, cfg, setCfg, count, setCount, queueN, dueN, onStart }: Setup
         )}
       </section>
     </div>
+  );
+}
+
+/** 넘어간 문제 목록: 다시 나오지 않지만 기록은 남고, 되돌릴 수 있다 */
+function SkippedList({ s }: { s: ReturnType<typeof useProgress> }) {
+  const list = Object.entries(s.dskip).sort((a, b) => b[1].at - a[1].at);
+  if (!list.length) return null;
+  return (
+    <details className="drill-skipped">
+      <summary className="drill-h"><SkipForward size={15} /> 넘어간 문제 {list.length}개 <span className="muted small">다시 나오지 않아요</span></summary>
+      <ul>
+        {list.map(([k, v]) => {
+          const it = itemFromKey(k);
+          return (
+            <li key={k}>
+              <span className="small"><b>{TOPIC_BY_ID[v.topic]?.name || v.topic}</b> · <Inline text={(it?.q || k).replace(/\n/g, " ").slice(0, 80)} /></span>
+              <button className="icon-btn" title="다시 나오게" onClick={() => unskip(k)}><Undo2 size={14} /></button>
+            </li>
+          );
+        })}
+      </ul>
+      <button className="btn ghost" onClick={() => unskip()}><Undo2 size={14} /> 모두 다시 나오게</button>
+    </details>
   );
 }
