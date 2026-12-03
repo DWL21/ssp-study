@@ -219,7 +219,7 @@ export default function Drill() {
             <div className="lec-row key"><Lightbulb size={17} /><div><h4>핵심</h4><p><Inline text={cur.p} /></p></div></div>
             {!ok && (
               <p className="drill-reinforce">
-                <Repeat size={14} /> 오답 노트에 넣었어요 — 바로가 아니라 <b>몇 문제 뒤</b> 다시 나오고, 맞힐 때마다 간격이 넓어집니다(약 4 → 12 → 36 → 108문제, 매번 조금씩 다름). 4번 연달아 맞히면 졸업.
+                <Repeat size={14} /> 오답 노트에 넣었어요 — <b>몇 문제 뒤</b> 다시 나오고, 맞힐 때마다 간격이 넓어집니다(약 4 → 12 → 36 → 108문제, 매번 조금씩 다름). 4번 연달아 맞히면 졸업.
                 {cur.key.startsWith("gen:") && " 숫자만 바꾼 유사 문제도 섞여 나옵니다."}
               </p>
             )}
